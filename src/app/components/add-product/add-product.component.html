@@ -1,0 +1,181 @@
+<h2>Registrar Producto</h2>
+
+<form (ngSubmit)="addProduct()" #productForm="ngForm" class="mt-3">
+  <div class="form-group">
+    <label for="nombre">Nombre:</label>
+    <input 
+      id="nombre"
+      type="text" 
+      [(ngModel)]="product.nombre" 
+      name="nombre" 
+      required 
+      class="form-control"
+      placeholder="Ingresa el nombre del producto"
+    />
+  </div>
+
+  <div class="form-group">
+    <label for="codigo">Código de Barras:</label>
+    <div class="input-scanner-group">
+      <input 
+        id="codigo"
+        type="text" 
+        [(ngModel)]="product.codigo_barras" 
+        name="codigo_barras" 
+        class="form-control"
+        placeholder="Escanea o ingresa manualmente"
+        [readonly]="isScanning"
+      />
+      <button 
+        type="button" 
+        (click)="toggleScanner()"
+        class="btn btn-camera"
+        [class.active]="showScanner"
+        title="Escanear código de barras"
+      >
+        📷 {{ showScanner ? 'Cerrar' : 'Escanear' }}
+      </button>
+      
+      <!-- Botón de limpiar detección -->
+      <button 
+        type="button" 
+        (click)="clearDetection()"
+        class="btn btn-clear"
+        *ngIf="isScanning"
+        title="Reiniciar detección"
+      >
+        🔄
+      </button>
+    </div>
+  </div>
+
+  <!-- Scanner de códigos de barras con estadísticas -->
+  <div *ngIf="showScanner" class="scanner-container">
+    <div class="scanner-header">
+      <span class="scanner-title">📹 Scanner de Alta Precisión</span>
+      <button 
+        type="button" 
+        (click)="stopScanner()" 
+        class="btn btn-close"
+        title="Cerrar scanner"
+      >
+        ❌
+      </button>
+    </div>
+
+    <!-- Estadísticas del escaneo en tiempo real -->
+    <div class="scan-stats" *ngIf="isScanning">
+      <div class="stat-item">
+        <span class="stat-label">Intentos:</span>
+        <span class="stat-value">{{ scanStats.attempts }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Válidos:</span>
+        <span class="stat-value">{{ scanStats.validScans }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Precisión:</span>
+        <span class="stat-value">{{ scanStats.confidence }}%</span>
+      </div>
+    </div>
+    
+    <!-- Área del scanner -->
+    <div class="scanner-wrapper">
+      <!-- Elemento donde se renderiza el video del scanner -->
+      <div #scanner class="scanner-viewport"></div>
+      
+      <!-- Marco de enfoque visual -->
+      <div class="scanner-overlay">
+        <div class="scanner-frame">
+          <div class="corner top-left"></div>
+          <div class="corner top-right"></div>
+          <div class="corner bottom-left"></div>
+          <div class="corner bottom-right"></div>
+          <div class="scanner-line"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="scanner-footer">
+      <small class="scanner-instructions">
+        🎯 <strong>Consejos para mejor precisión:</strong><br>
+        • Mantén el código centrado en el marco<br>
+        • Asegúrate de tener buena iluminación<br>
+        • Mantén el dispositivo estable<br>
+        • Espera a que la precisión sea mayor al 70%
+      </small>
+    </div>
+
+    <!-- Indicador de calidad simplificado -->
+    <div class="simple-quality" *ngIf="isScanning">
+      <div class="status-indicator" 
+           [class.scanning]="!scanStats.lastCode"
+           [class.detected]="scanStats.lastCode && !product.codigo_barras"
+           [class.accepted]="product.codigo_barras">
+        <span *ngIf="!scanStats.lastCode">🔍 Escaneando...</span>
+        <span *ngIf="scanStats.lastCode && !product.codigo_barras">📷 Código detectado</span>
+        <span *ngIf="product.codigo_barras">✅ Código capturado</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="precio">Precio:</label>
+    <input 
+      id="precio"
+      type="number" 
+      [(ngModel)]="product.precio" 
+      name="precio" 
+      required 
+      min="0.01" 
+      step="0.01"
+      class="form-control"
+      placeholder="0.00"
+    />
+  </div>
+
+  <div class="form-group">
+    <label for="stock">Stock:</label>
+    <input 
+      id="stock"
+      type="number" 
+      [(ngModel)]="product.stock" 
+      name="stock" 
+      required 
+      min="0"
+      class="form-control"
+      placeholder="0"
+    />
+  </div>
+
+  <button 
+    type="submit" 
+    class="btn btn-primary btn-register"
+    [disabled]="!productForm.form.valid || isScanning"
+  >
+    {{ isScanning ? '📷 Escaneando...' : 'Registrar Producto' }}
+  </button>
+</form>
+
+<!-- Mensajes de estado mejorados -->
+<div *ngIf="message" class="message-container">
+  <div class="alert" 
+       [class.alert-success]="message.includes('✅')"
+       [class.alert-danger]="message.includes('❌')"
+       [class.alert-info]="message.includes('📷')"
+       [class.alert-warning]="message.includes('🔄')">
+    {{ message }}
+  </div>
+</div>
+
+<!-- Tips de uso -->
+<div class="usage-tips" *ngIf="!showScanner">
+  <h4>💡 Tips para mejor escaneo:</h4>
+  <ul>
+    <li>Usa buena iluminación (luz natural es mejor)</li>
+    <li>Limpia la lente de la cámara</li>
+    <li>Mantén el código de barras plano (sin arrugas)</li>
+    <li>Espera a que la precisión sea mayor al 70%</li>
+    <li>Si falla, prueba desde diferentes ángulos</li>
+  </ul>
+</div>
